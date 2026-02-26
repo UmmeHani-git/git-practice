@@ -11,7 +11,7 @@ def get_db_connection():
     return pymysql.connect(
         host="YOUR RDS ENDPOINT REPLACE",
         user="admin",
-        password="Cloud123",
+        password="Hani123",
         database="testdb",
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True
