@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Management</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{
+    min-height:100vh;
+    background:linear-gradient(-45deg,#667eea,#764ba2,#6dd5ed,#2193b0);
+    background-size:400% 400%;
+    animation:gradientBG 12s ease infinite;
+    display:flex;justify-content:center;align-items:center;
+}
+@keyframes gradientBG{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+}
+.container{
+    width:95%;max-width:1000px;
+    background:rgba(255,255,255,0.15);
+    backdrop-filter:blur(12px);
+    padding:30px;border-radius:20px;
+    box-shadow:0 15px 35px rgba(0,0,0,0.2);
+    color:white;
+}
+h1{text-align:center;margin-bottom:20px;}
+form{display:flex;gap:10px;margin-bottom:20px;}
+input{flex:1;padding:10px;border-radius:8px;border:none;}
+button{padding:8px 12px;border:none;border-radius:8px;cursor:pointer;font-weight:600;}
+.add-btn{background:#00c9a7;color:white;}
+.edit-btn{background:#ffc107;color:black;}
+.delete-btn{background:#ff4d4d;color:white;}
+.update-btn{background:#17a2b8;color:white;}
+table{width:100%;border-collapse:collapse;background:rgba(255,255,255,0.1);border-radius:10px;}
+th,td{padding:12px;text-align:center;}
+th{background:rgba(0,0,0,0.3);}
+tr:nth-child(even){background:rgba(255,255,255,0.05);}
+.pagination{text-align:center;margin-top:15px;}
+.pagination button{margin:0 5px;background:#ffffff33;color:white;}
+.message{text-align:center;margin-bottom:10px;font-weight:600;}
+.modal{
+    display:none;
+    position:fixed;
+    top:0;left:0;width:100%;height:100%;
+    background:rgba(0,0,0,0.6);
+    justify-content:center;
+    align-items:center;
+}
+.modal-content{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    width:300px;
+    color:black;
+}
+.modal-content input{margin-bottom:10px;width:100%;}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>User Management System</h1>
+OB
+    <div class="message" id="message"></div>
+
+    <form id="userForm">
+OB        <input type="text" id="name" placeholder="Enter Name" required>
+        <input type="email" id="email" placeholder="Enter Email" required>
+        <button type="submit" class="add-btn">Add User</button>
+OBOBOB    </form>
+
+    <table>
+OB        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+OBOBOB                <th>Email</th>
+                <th>Actions</th>
+OBOBOB            </tr>
+        </thead>
+        <tbody id="userTable"></tbody>
+OB    </table>
+
+OB    <div class="pagination" id="pagination"></div>
+</div>
+OB
+<!-- Edit Modal -->
+<div class="modal" id="editModal">
+    <div class="modal-content">
+        <h3>Edit User</h3>
+        <input type="text" id="editName">
+        <input type="email" id="editEmail">
+        <button class="update-btn" onclick="updateUser()">Update</button>
+        <button onclick="closeModal()">Cancel</button>
+    </div>
+</div>
+
+<script>
+let users=[];
+let currentPage=1;
+const rowsPerPage=5;
+let editId=null;
+
+async function fetchUsers(){
+    const res=await fetch("/users");
+    users=await res.json();
+    displayTable();
+}
+function displayTable(){
+    const table=document.getElementById("userTable");
+    table.innerHTML="";
+    const start=(currentPage-1)*rowsPerPage;
+    const paginated=users.slice(start,start+rowsPerPage);
+
+    paginated.forEach(user=>{
+        table.innerHTML+=`
+        <tr>
+            <td>${user.id}</td>
+            <td>${user.name}</td>
+            <td>${user.email}</td>
+            <td>
+                <button class="edit-btn" onclick="openEdit(${user.id},'${user.name}','${user.email}')">Edit</button>
+                <button class="delete-btn" onclick="deleteUser(${user.id})">Delete</button>
+            </td>
+        </tr>`;
+    });
+    setupPagination();
+}
+function setupPagination(){
+    const pagination=document.getElementById("pagination");
+    pagination.innerHTML="";
+    const pages=Math.ceil(users.length/rowsPerPage);
+    for(let i=1;i<=pages;i++){
+        pagination.innerHTML+=`<button onclick="changePage(${i})">${i}</button>`;
+    }
+}
+function changePage(page){currentPage=page;displayTable();}
+
+document.getElementById("userForm").addEventListener("submit",async(e)=>{
+    e.preventDefault();
+    const name=document.getElementById("name").value;
+    const email=document.getElementById("email").value;
+
+    await fetch("/users",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({name,email})
+    });
+
+    showMessage("User Added Successfully");
+    e.target.reset();
+    fetchUsers();
+});
+
+async function deleteUser(id){
+    if(confirm("Are you sure to delete this user?")){
+        await fetch(`/users/${id}`,{method:"DELETE"});
+        showMessage("User Deleted Successfully");
+        fetchUsers();
+    }
+}
+
+function openEdit(id,name,email){
+    editId=id;
+    document.getElementById("editName").value=name;
+    document.getElementById("editEmail").value=email;
+    document.getElementById("editModal").style.display="flex";
+}
+function closeModal(){
+    document.getElementById("editModal").style.display="none";
+}
+
+async function updateUser(){
+    const name=document.getElementById("editName").value;
+    const email=document.getElementById("editEmail").value;
+
+    await fetch(`/users/${editId}`,{
+        method:"PUT",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({name,email})
+    });
+
+    closeModal();
+    showMessage("User Updated Successfully");
+    fetchUsers();
+}
+
+function showMessage(msg){
+    const message=document.getElementById("message");
+    message.innerText=msg;
+    setTimeout(()=>message.innerText="",2000);
+}
+
+fetchUsers();
+</script>
+
+</body>
+</html>
